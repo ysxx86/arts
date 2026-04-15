@@ -1,0 +1,6 @@
+{
+  "name": "arts-admin-delete-competition",
+  "main": "index.js",
+  "version": "1.0.0",
+  "description": "删除比赛"
+}

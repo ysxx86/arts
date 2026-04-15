@@ -1,0 +1,6 @@
+{
+  "name": "arts-admin-set-current",
+  "main": "index.js",
+  "version": "1.0.0",
+  "description": "艺术节评分系统云函数"
+}

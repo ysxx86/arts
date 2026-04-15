@@ -1,0 +1,1 @@
+{"bsonname":"评委会话","collectionName":"arts_judge_session","fields":{"competitionId":{"type":"string"},"judgeId":{"type":"string"},"judgeLabel":{"type":"string"},"sessionToken":{"type":"string"},"status":{"enum":["active","expired"],"type":"string"}}}

@@ -1,0 +1,6 @@
+{
+  "name": "arts-judge-poll",
+  "main": "index.js",
+  "version": "1.0.0",
+  "description": "艺术节评分系统云函数"
+}

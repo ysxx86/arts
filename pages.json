@@ -1,0 +1,61 @@
+{
+	"pages": [
+		{
+			"path": "pages/index/index",
+			"style": {
+				"navigationBarTitleText": "艺术节评分系统"
+			}
+		},
+		{
+			"path": "pages/admin/login/login",
+			"style": {
+				"navigationBarTitleText": "管理员登录",
+				"navigationStyle": "custom"
+			}
+		},
+		{
+			"path": "pages/admin/dashboard/dashboard",
+			"style": {
+				"navigationBarTitleText": "管理控制台"
+			}
+		},
+		{
+			"path": "pages/admin/contestants/contestants",
+			"style": {
+				"navigationBarTitleText": "选手管理"
+			}
+		},
+		{
+			"path": "pages/admin/competition/index",
+			"style": {
+				"navigationBarTitleText": "比赛控制"
+			}
+		},
+		{
+			"path": "pages/admin/scores/scores",
+			"style": {
+				"navigationBarTitleText": "成绩统计"
+			}
+		},
+		{
+			"path": "pages/judge/login/login",
+			"style": {
+				"navigationBarTitleText": "评委登录",
+				"navigationStyle": "custom"
+			}
+		},
+		{
+			"path": "pages/judge/scoring/scoring",
+			"style": {
+				"navigationBarTitleText": "评委打分",
+				"navigationBarBackgroundColor": "#667eea"
+			}
+		}
+	],
+	"globalStyle": {
+		"navigationBarTextStyle": "black",
+		"navigationBarTitleText": "艺术节评分系统",
+		"navigationBarBackgroundColor": "#ffffff",
+		"backgroundColor": "#f0f2f5"
+	}
+}

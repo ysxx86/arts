@@ -1,0 +1,1 @@
+{"bsonname":"比赛信息","collectionName":"arts_competition","fields":{"name":{"type":"string"},"type":{"enum":["vocal","dance","instrumental"],"type":"string"},"status":{"enum":["pending","active","completed"],"type":"string"},"roomPassword":{"type":"string"},"judgesCount":{"type":"number"},"currentContestantId":{"type":"string"},"currentContestantIndex":{"type":"number"}}}

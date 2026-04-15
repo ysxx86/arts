@@ -1,0 +1,6 @@
+{
+  "name": "arts-admin-delete-contestant",
+  "main": "index.js",
+  "version": "1.0.0",
+  "description": "删除选手"
+}
