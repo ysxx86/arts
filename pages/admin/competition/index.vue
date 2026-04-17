@@ -273,7 +273,8 @@ const allJudgesSubmitted = computed(() => submittedCount.value >= totalJudges.va
 const canGoNext = computed(() => {
   if (!currentContestant.value) return false
   if (isLastContestant.value) return false
-  return true
+  // 必须所有评委都提交后才能切换
+  return allJudgesSubmitted.value
 })
 
 const currentContestantScore = computed(() => {
@@ -488,7 +489,21 @@ function calculateFinalScoreFromScores(scores) {
 }
 
 async function handleNext() {
-  if (!canGoNext.value) return
+  if (!canGoNext.value) {
+    if (!allJudgesSubmitted.value) {
+      uni.showModal({
+        title: '无法切换选手',
+        content: `还有 ${totalJudges.value - submittedCount.value} 位评委未完成评分，请等待所有评委提交后再切换`,
+        showCancel: false,
+        confirmColor: '#f56c6c'
+      })
+      // 发送提醒通知给未评分的评委
+      try {
+        await notificationApi.send(competitionId.value, getContestantId(currentContestant.value), 'judge_reminder')
+      } catch(e) {}
+    }
+    return
+  }
   try {
     const currentId = getContestantId(currentContestant.value)
     const currentIndex = contestants.value.findIndex(c => getContestantId(c) === currentId)

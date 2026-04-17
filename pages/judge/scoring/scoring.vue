@@ -7,7 +7,7 @@
 
     <scroll-view scroll-y class="main-scroll" :style="{ paddingTop: 'calc(24rpx + ' + statusBarHeight + 'px)' }">
       <view class="content-wrapper">
-        <view v-if="currentContestant" class="contestant-card">
+        <view v-if="currentContestant" class="contestant-card" :class="{ 'reminder-pulse': hasReminder && !isSubmitted }">
           <view class="contestant-header">
             <view class="order-badge" :class="currentContestant.group">
               <text class="order-num">第 {{ currentContestant.orderNumber }} 位</text>
@@ -49,47 +49,34 @@
           <text class="status-text">已提交</text>
         </view>
 
-        <view v-if="dimensions.length > 0" class="dimensions-list">
-          <view
-            v-for="(dim, index) in dimensions"
-            :key="index"
-            class="dimension-card"
-          >
-            <view class="dimension-header">
-              <view class="dimension-info">
-                <text class="dimension-name">{{ dim.name }}</text>
-                <text class="dimension-desc">{{ dim.description }}</text>
-              </view>
-              <view class="dimension-right">
-                <text class="dimension-weight">{{ (dim.weight * 100).toFixed(0) }}%</text>
-                <text class="dimension-score" :style="{ color: getScoreColor(scoreForm['dim' + (index + 1)]) }">
-                  {{ scoreForm['dim' + (index + 1)].toFixed(1) }}
-                </text>
-              </view>
+        <view class="total-score-input-section">
+          <text class="section-label">请为选手打分</text>
+          <view class="score-input-wrapper">
+            <slider
+              class="total-score-slider"
+              :value="calculatedTotalScore"
+              :min="0"
+              :max="100"
+              :step="0.1"
+              :disabled="isSubmitted"
+              :active-color="getScoreColor(calculatedTotalScore / 10)"
+              background-color="#e5e7eb"
+              block-size="32"
+              @change="(e) => { calculatedTotalScore = e.detail.value }"
+            />
+            <view class="score-display">
+              <text class="score-value" :style="{ color: getScoreColor(calculatedTotalScore / 10) }">{{ calculatedTotalScore.toFixed(1) }}</text>
+              <text class="score-unit">分</text>
             </view>
-
-            <view class="dimension-slider">
-              <view class="slider-wrapper">
-                <slider
-                  class="score-slider"
-                  :value="scoreForm['dim' + (index + 1)]"
-                  :min="0"
-                  :max="10"
-                  :step="0.1"
-                  :disabled="isSubmitted"
-                  :active-color="getScoreColor(scoreForm['dim' + (index + 1)])"
-                  background-color="#e5e7eb"
-                  block-size="22"
-                  @change="(e) => handleSliderChange(index, e.detail.value)"
-                />
-              </view>
-            </view>
+          </view>
+          <view class="score-hints">
+            <text class="hint-item">0-59: 不合格</text>
+            <text class="hint-item">60-79: 良好</text>
+            <text class="hint-item">80-89: 优秀</text>
+            <text class="hint-item">90-100: 杰出</text>
           </view>
         </view>
 
-        <view v-else class="loading-state">
-          <text>加载评分标准中...</text>
-        </view>
       </view>
     </scroll-view>
 
@@ -97,11 +84,10 @@
       <view class="total-score-card">
         <view class="total-label">
           <text>当前总分</text>
-          <text class="formula-hint">Σ(维度分 × 权重)</text>
         </view>
         <view class="total-value-wrapper">
-          <text class="total-value" :class="{ highlight: calculatedTotalScore >= 8 }">
-            {{ calculatedTotalScore.toFixed(2) }}
+          <text class="total-value" :class="{ highlight: calculatedTotalScore >= 80 }">
+            {{ calculatedTotalScore.toFixed(1) }}
           </text>
           <text class="total-unit">分</text>
         </view>
@@ -122,7 +108,7 @@
       <view v-else class="submitted-badge" :class="{ 'just-submitted': justSubmitted }">
         <text class="badge-icon">✓</text>
         <view class="badge-content">
-          <text class="badge-score">{{ calculatedTotalScore.toFixed(2) }} 分</text>
+          <text class="badge-score">{{ calculatedTotalScore.toFixed(1) }} 分</text>
           <text class="badge-text">已提交</text>
         </view>
       </view>
@@ -145,23 +131,11 @@
             <text class="confirm-program">{{ currentContestant?.programName }}</text>
           </view>
 
-          <view class="score-breakdown">
-            <view
-              v-for="(dim, index) in dimensions"
-              :key="index"
-              class="breakdown-item"
-            >
-              <text class="breakdown-name">{{ dim.name }}</text>
-              <view class="breakdown-score">
-                <text class="breakdown-value">{{ scoreForm['dim' + (index + 1)].toFixed(1) }}</text>
-                <text class="breakdown-weight">×{{ (dim.weight * 100).toFixed(0) }}%</text>
-              </view>
-            </view>
-            <view class="breakdown-divider"></view>
-            <view class="breakdown-total">
-              <text class="total-label-text">加权总分</text>
-              <text class="total-value-text">{{ calculatedTotalScore.toFixed(2) }} 分</text>
-            </view>
+          <view class="confirm-score-display">
+            <text class="confirm-score-value" :style="{ color: getScoreColor(calculatedTotalScore / 10) }">
+              {{ calculatedTotalScore.toFixed(1) }}
+            </text>
+            <text class="confirm-score-unit">分</text>
           </view>
         </view>
 
@@ -175,7 +149,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { contestantApi, scoreApi, competitionApi } from '@/services/api'
 import { getContestantId } from '@/services/id-helper'
 
@@ -187,6 +161,7 @@ const submittedAt = ref(null)
 const isOnline = ref(true)
 const showModal = ref(false)
 const justSubmitted = ref(false)
+const hasReminder = ref(false)
 const statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 0
 
 const competitionInfo = ref(null)
@@ -214,52 +189,7 @@ const competitionTypeIcon = computed(() => {
   return icons[competitionInfo.value.type] || '🏆'
 })
 
-const dimensions = computed(() => {
-  if (!competitionInfo.value) return []
-  const type = competitionInfo.value.type
-  const configs = {
-    vocal: [
-      { name: '音准节奏', weight: 0.25, description: '音高准确性、节奏稳定性' },
-      { name: '音色音质', weight: 0.20, description: '声音纯净度、音色美感' },
-      { name: '情感表达', weight: 0.25, description: '歌曲情感理解与表达' },
-      { name: '舞台表现', weight: 0.15, description: '舞台形象、台风表现力' },
-      { name: '综合素质', weight: 0.15, description: '曲目难度、完整性' }
-    ],
-    dance: [
-      { name: '动作技巧', weight: 0.30, description: '技术难度和完成质量' },
-      { name: '表现力', weight: 0.25, description: '情感表达、感染力' },
-      { name: '编排创意', weight: 0.20, description: '创新性、完整性' },
-      { name: '节奏配合', weight: 0.15, description: '动作与音乐协调' },
-      { name: '服装造型', weight: 0.10, description: '整体视觉效果' }
-    ],
-    instrumental: [
-      { name: '演奏技巧', weight: 0.30, description: '熟练度、准确性' },
-      { name: '音乐表现', weight: 0.25, description: '情感表达、艺术诠释' },
-      { name: '音色控制', weight: 0.20, description: '音色变化和控制' },
-      { name: '节奏韵律', weight: 0.15, description: '节奏准确性' },
-      { name: '舞台风范', weight: 0.10, description: '专业素养' }
-    ]
-  }
-  return configs[type] || []
-})
-
-const scoreForm = reactive({
-  dim1: 7.5,
-  dim2: 7.5,
-  dim3: 7.5,
-  dim4: 7.5,
-  dim5: 7.5
-})
-
-const calculatedTotalScore = computed(() => {
-  if (dimensions.value.length === 0) return 0
-  let total = 0
-  dimensions.value.forEach((dim, index) => {
-    const key = 'dim' + (index + 1)
-    total += (scoreForm[key] || 0) * dim.weight
-  })
-  return Number(total.toFixed(2))
-})
+let calculatedTotalScore = ref(80.0)
 
 function getScoreColor(score) {
   if (score >= 9) return '#10b981'
@@ -375,29 +305,11 @@ async function initData() {
   }
 }
 
-function hasUnsavedChanges() {
-  return (
-    scoreForm.dim1 !== 7.5 ||
-    scoreForm.dim2 !== 7.5 ||
-    scoreForm.dim3 !== 7.5 ||
-    scoreForm.dim4 !== 7.5 ||
-    scoreForm.dim5 !== 7.5
-  )
-}
-
 function resetScoreForm() {
-  scoreForm.dim1 = 7.5
-  scoreForm.dim2 = 7.5
-  scoreForm.dim3 = 7.5
-  scoreForm.dim4 = 7.5
-  scoreForm.dim5 = 7.5
+  calculatedTotalScore.value = 80.0
   isSubmitted.value = false
   submittedAt.value = null
-}
-
-function handleSliderChange(index, value) {
-  const key = 'dim' + (index + 1)
-  scoreForm[key] = value
+  hasReminder.value = false
 }
 
 async function checkExistingScore() {
@@ -410,12 +322,7 @@ async function checkExistingScore() {
     const existingScore = scores.find(s => s.judgeId === judgeId.value)
 
     if (existingScore && existingScore.status === 'submitted') {
-      const dims = existingScore.dimensions || {}
-      scoreForm.dim1 = dims.dim1 || 7.5
-      scoreForm.dim2 = dims.dim2 || 7.5
-      scoreForm.dim3 = dims.dim3 || 7.5
-      scoreForm.dim4 = dims.dim4 || 7.5
-      scoreForm.dim5 = dims.dim5 || 7.5
+      calculatedTotalScore.value = existingScore.totalScore || 80.0
       isSubmitted.value = true
       submittedAt.value = existingScore.submittedAt ? new Date(existingScore.submittedAt) : null
     }
@@ -453,7 +360,6 @@ async function handleSubmitScore() {
       比赛ID: competitionId.value,
       选手ID: contestantId,
       评委ID: judgeId.value,
-      分数: { ...scoreForm },
       总分: calculatedTotalScore.value
     })
 
@@ -462,7 +368,6 @@ async function handleSubmitScore() {
       contestantId: contestantId,
       judgeId: judgeId.value,
       judgeLabel: judgeLabel.value,
-      dimensions: { ...scoreForm },
       totalScore: calculatedTotalScore.value
     })
 
@@ -691,107 +596,60 @@ async function handleSubmitScore() {
   color: #6b7280;
 }
 
-.dimensions-list {
-  display: flex;
-  flex-direction: column;
+.total-score-input-section {
+  margin-top: 20rpx;
   background: white;
   border-radius: 20rpx;
-  overflow: hidden;
+  padding: 32rpx;
   box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
 }
 
-.dimension-card {
-  padding: 20rpx;
-  border-bottom: 1rpx solid #f3f4f6;
-}
-
-.dimension-card:last-child {
-  border-bottom: none;
-}
-
-.dimension-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 16rpx;
-}
-
-.dimension-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.dimension-name {
+.section-label {
   font-size: 28rpx;
   font-weight: 600;
   color: #111827;
-  display: block;
-  margin-bottom: 4rpx;
-}
-
-.dimension-desc {
-  font-size: 22rpx;
-  color: #9ca3af;
+  margin-bottom: 24rpx;
   display: block;
 }
 
-.dimension-right {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  flex-shrink: 0;
-  width: 100rpx;
+.score-input-wrapper {
+  position: relative;
+  padding: 20rpx 0;
 }
 
-.dimension-weight {
-  font-size: 22rpx;
-  color: #6b7280;
-  background: #f3f4f6;
-  padding: 4rpx 12rpx;
-  border-radius: 8rpx;
-  margin-bottom: 8rpx;
+.total-score-slider {
+  width: 100%;
+  height: 80rpx;
 }
 
-.dimension-score {
-  font-size: 48rpx;
+.score-display {
+  text-align: center;
+  margin-top: 24rpx;
+}
+
+.score-value {
+  font-size: 80rpx;
   font-weight: 800;
   line-height: 1;
 }
 
-.dimension-slider {
-  padding: 0;
+.score-unit {
+  font-size: 32rpx;
+  color: #9ca3af;
+  margin-left: 8rpx;
+}
+
+.score-hints {
   display: flex;
-  align-items: center;
+  justify-content: space-between;
+  margin-top: 20rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid #e5e7eb;
 }
 
-.slider-wrapper {
-  width: calc(100% - 100rpx);
-  padding-right: 24rpx;
-  box-sizing: border-box;
-}
-
-.score-slider {
-  width: 100%;
-  height: 72rpx;
-  margin: 0;
-  padding: 0;
-}
-
-:deep(.uni-slider) {
-  margin: 0 !important;
-  padding: 0 !important;
-}
-
-:deep(.uni-slider-track) {
-  height: 8rpx !important;
-  border-radius: 4rpx !important;
-}
-
-:deep(.uni-slider-thumb) {
-  width: 36rpx !important;
-  height: 36rpx !important;
-  margin-top: -14rpx !important;
-  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.15);
+.hint-item {
+  font-size: 22rpx;
+  color: #6b7280;
 }
 
 .loading-state {
@@ -829,12 +687,6 @@ async function handleSubmitScore() {
   font-size: 28rpx;
   font-weight: 600;
   color: #374151;
-}
-
-.formula-hint {
-  font-size: 22rpx;
-  color: #9ca3af;
-  margin-top: 4rpx;
 }
 
 .total-value-wrapper {
@@ -1063,68 +915,21 @@ async function handleSubmitScore() {
   color: #6b7280;
 }
 
-.score-breakdown {
-  background: #f9fafb;
-  border-radius: 16rpx;
-  padding: 24rpx;
+.confirm-score-display {
+  text-align: center;
+  padding: 20rpx 0;
 }
 
-.breakdown-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16rpx 0;
-}
-
-.breakdown-item:not(:last-child) {
-  border-bottom: 1rpx dashed #e5e7eb;
-}
-
-.breakdown-name {
-  font-size: 26rpx;
-  color: #374151;
-}
-
-.breakdown-score {
-  display: flex;
-  align-items: center;
-  gap: 12rpx;
-}
-
-.breakdown-value {
-  font-size: 28rpx;
-  font-weight: 700;
-  color: #4f46e5;
-}
-
-.breakdown-weight {
-  font-size: 22rpx;
-  color: #9ca3af;
-}
-
-.breakdown-divider {
-  height: 2rpx;
-  background: #e5e7eb;
-  margin: 16rpx 0;
-}
-
-.breakdown-total {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-top: 8rpx;
-}
-
-.total-label-text {
-  font-size: 28rpx;
-  font-weight: 600;
-  color: #111827;
-}
-
-.total-value-text {
-  font-size: 36rpx;
+.confirm-score-value {
+  font-size: 72rpx;
   font-weight: 800;
-  color: #4f46e5;
+  line-height: 1;
+}
+
+.confirm-score-unit {
+  font-size: 32rpx;
+  color: #9ca3af;
+  margin-left: 8rpx;
 }
 
 .modal-footer {
@@ -1155,6 +960,25 @@ async function handleSubmitScore() {
   font-weight: 600;
 }
 
+.reminder-pulse {
+  animation: redBreathing 1.5s infinite !important;
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important;
+  box-shadow: 0 0 60rpx rgba(239, 68, 68, 0.6) !important;
+}
+
+@keyframes redBreathing {
+  0% {
+    box-shadow: 0 0 20rpx rgba(239, 68, 68, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 60rpx rgba(239, 68, 68, 0.8);
+    transform: scale(1.02);
+  }
+  100% {
+    box-shadow: 0 0 20rpx rgba(239, 68, 68, 0.4);
+  }
+}
+
 @media (max-width: 400rpx) {
   .content-wrapper {
     padding: 16rpx;
@@ -1164,27 +988,6 @@ async function handleSubmitScore() {
   .contestant-card,
   .judges-status-bar {
     padding: 20rpx;
-  }
-
-  .dimension-card {
-    padding: 16rpx;
-  }
-
-  .dimension-name {
-    font-size: 26rpx;
-  }
-
-  .dimension-score {
-    font-size: 40rpx;
-  }
-
-  .dimension-right {
-    width: 80rpx;
-  }
-
-  .slider-wrapper {
-    width: calc(100% - 80rpx);
-    padding-right: 20rpx;
   }
 
   :deep(.uni-slider-thumb) {

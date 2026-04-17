@@ -45,8 +45,20 @@ exports.main = async (event, context) => {
   const judgeResult = validateRequired(judgeId, '评委ID')
   if (!judgeResult.valid) return { success: false, message: judgeResult.message }
 
-  const dimensionsResult = validateDimensions(dimensions)
-  if (!dimensionsResult.valid) return { success: false, message: dimensionsResult.message }
+  const scoreResult = validateNumber(totalScore, '总分', 0, 100)
+  if (!scoreResult.valid) return { success: false, message: scoreResult.message }
+
+  let finalDimensions = dimensions
+  if (!finalDimensions || typeof finalDimensions !== 'object' || Object.keys(finalDimensions).length === 0) {
+    const ratio = Math.max(0, Math.min(1, (totalScore || 0) / 100))
+    finalDimensions = {
+      dim1: Number(((ratio * 9 + 1).toFixed(1))),
+      dim2: Number(((ratio * 9 + 1).toFixed(1))),
+      dim3: Number(((ratio * 9 + 1).toFixed(1))),
+      dim4: Number(((ratio * 9 + 1).toFixed(1))),
+      dim5: Number(((ratio * 9 + 1).toFixed(1)))
+    }
+  }
 
   try {
     const competitionRes = await db.collection('arts_competition').doc(competitionId).get()
@@ -68,7 +80,7 @@ exports.main = async (event, context) => {
       contestantId,
       judgeId,
       judgeLabel: judgeLabel || judgeId,
-      dimensions,
+      dimensions: finalDimensions,
       totalScore: totalScore || 0,
       status: 'submitted',
       createdAt: Date.now()
